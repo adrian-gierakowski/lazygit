@@ -252,6 +252,7 @@ type TranslationSet struct {
 	IntroPopupMessage                     string
 	NonReloadableConfigWarningTitle       string
 	NonReloadableConfigWarning            string
+	ConflictingConfigPaths                string
 	GitconfigParseErr                     string
 	EditFile                              string
 	EditFileTooltip                       string
@@ -1348,8 +1349,9 @@ func EnglishTranslationSet() *TranslationSet {
 		IntroPopupMessage:                    englishIntroPopupMessage,
 		NonReloadableConfigWarningTitle:      "Config changed",
 		NonReloadableConfigWarning:           englishNonReloadableConfigWarning,
+		ConflictingConfigPaths:               "WARNING: Config files detected at both legacy path (%s) and new path (%s). Loading config from legacy path only and ignoring the other. To hide this warning, please migrate to the new config location as the legacy path is deprecated.",
 		GitconfigParseErr:                    `Gogit failed to parse your gitconfig file due to the presence of unquoted '\' characters. Removing these should fix the issue.`,
-		EditFile:                             `Edit file`,
+		EditFile:          `Edit file`,
 		EditFileTooltip:                      "Open file in external editor.",
 		OpenFile:                             `Open file`,
 		OpenFileTooltip:                      "Open file in default application.",

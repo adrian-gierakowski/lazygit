@@ -2,6 +2,7 @@ package gui
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/jesseduffield/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -248,6 +249,17 @@ func (gui *Gui) onRepoViewReset() error {
 }
 
 func (gui *Gui) onInitialViewsCreation() error {
+	conflictingConfigPaths := gui.c.GetConfig().GetConflictingConfigPaths()
+	if len(conflictingConfigPaths) > 0 {
+		gui.c.Confirm(types.ConfirmOpts{
+			Title: "Warning",
+			Prompt: fmt.Sprintf(gui.c.Tr.ConflictingConfigPaths,
+				conflictingConfigPaths[0],
+				conflictingConfigPaths[1],
+			),
+		})
+	}
+
 	if !gui.c.UserConfig().DisableStartupPopups {
 		storedPopupVersion := gui.c.GetAppState().StartupPopupVersion
 		if storedPopupVersion < StartupPopupVersion {

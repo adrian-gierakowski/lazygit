@@ -31,6 +31,7 @@ type AppConfig struct {
 	userConfigDir         string
 	tempDir               string
 	appState              *AppState
+	conflictingConfigPaths []string
 }
 
 type AppConfigurer interface {
@@ -44,6 +45,7 @@ type AppConfigurer interface {
 	GetUserConfig() *UserConfig
 	GetUserConfigPaths() []string
 	GetUserConfigDir() string
+	GetConflictingConfigPaths() []string
 	ReloadUserConfigForRepo(repoConfigFiles []*ConfigFile) error
 	ReloadChangedUserConfigFiles() (error, bool)
 	GetTempDir() string
@@ -84,6 +86,7 @@ func NewAppConfig(
 
 	var configFiles []*ConfigFile
 	customConfigFiles := os.Getenv("LG_CONFIG_FILE")
+	var conflictingConfigPaths []string
 	if customConfigFiles != "" {
 		// Load user defined config files
 		userConfigPaths := strings.Split(customConfigFiles, ",")
@@ -95,6 +98,25 @@ func NewAppConfig(
 		path := filepath.Join(configDir, ConfigFilename)
 		configFile := &ConfigFile{Path: path, Policy: ConfigFilePolicyCreateIfMissing}
 		configFiles = []*ConfigFile{configFile}
+
+		// check for conflicting config files
+		if envConfigDir := os.Getenv("CONFIG_DIR"); envConfigDir == "" {
+			var configPaths []string
+			// check for legacy config file
+			legacyConfigPath, err := xdg.SearchConfigFile(filepath.Join("jesseduffield", "lazygit", ConfigFilename))
+			if err == nil {
+				configPaths = append(configPaths, legacyConfigPath)
+			}
+			// check for new config file
+			configFilepath, err := xdg.SearchConfigFile(filepath.Join("lazygit", ConfigFilename))
+			if err == nil {
+				configPaths = append(configPaths, configFilepath)
+			}
+
+			if len(configPaths) > 1 {
+				conflictingConfigPaths = configPaths
+			}
+		}
 	}
 
 	userConfig, err := loadUserConfigWithDefaults(configFiles, false)
@@ -119,6 +141,7 @@ func NewAppConfig(
 		userConfigDir:         configDir,
 		tempDir:               tempDir,
 		appState:              appState,
+		conflictingConfigPaths: conflictingConfigPaths,
 	}
 
 	return appConfig, nil
@@ -541,6 +564,10 @@ func (c *AppConfig) GetUserConfigPaths() []string {
 
 func (c *AppConfig) GetUserConfigDir() string {
 	return c.userConfigDir
+}
+
+func (c *AppConfig) GetConflictingConfigPaths() []string {
+	return c.conflictingConfigPaths
 }
 
 func (c *AppConfig) ReloadUserConfigForRepo(repoConfigFiles []*ConfigFile) error {
